@@ -7,12 +7,16 @@
   import AddCompanyCustomerModal from "$lib/components/admin/companies/AddCompanyCustomerModal.svelte";
   import AddCompanyInvestorModal from "$lib/components/admin/companies/AddCompanyInvestorModal.svelte";
   import InvoicesTab from "$lib/components/admin/billing/InvoicesTab.svelte";
+  import ProductTypesTab from "$lib/components/admin/companies/ProductTypesTab.svelte";
+  import MerchantsTab from "$lib/components/admin/companies/MerchantsTab.svelte";
   import { getAdminClient } from "$graphql/client";
   import COMPANY_BY_ID from "$graphql/queries/companies/by_id.gql";
   import BRANCHES from "$graphql/queries/branches/branches.gql";
   import DELETE_BRANCH from "$graphql/mutation/branches/delete.gql";
   import COMPANY_CUSTOMERS from "$graphql/queries/company_customers/list_by_company.gql";
   import DELETE_COMPANY_CUSTOMER from "$graphql/mutation/company_customers/remove.gql";
+  import SET_CUSTOMER_BRANCH from "$graphql/mutation/company_customers/set_branch.gql";
+  import BRANCH_OPTIONS from "$graphql/queries/branches/options_by_company.gql";
   import INVESTORS from "$graphql/queries/investors/list.gql";
   import REMOVE_INVESTOR_FROM_COMPANY from "$graphql/mutation/investors/remove_from_company.gql";
   import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, buildPageList } from "$lib/pagination";
@@ -75,7 +79,7 @@
   let branches = $state<BranchRow[]>([]);
   let companyCustomers = $state<CompanyCustomerRow[]>([]);
   let investors = $state<InvestorRow[]>([]);
-  let activeTab = $state<"branches" | "customers" | "investors" | "invoices">("branches");
+  let activeTab = $state<"branches" | "customers" | "investors" | "merchants" | "productTypes" | "invoices">("branches");
   let loading = $state(true);
   let customerLoading = $state(false);
   let investorLoading = $state(false);
@@ -105,6 +109,14 @@
 
   let branchSearch = $state("");
   let customerSearch = $state("");
+  /** Only customers not placed in a branch yet (no merchant can see them). */
+  let customersWithoutBranch = $state(false);
+  /** The company's branches, for placing a customer in one. */
+  let branchOptions = $state<{ id: string; name: string }[]>([]);
+  let branchEditId = $state<string | null>(null);
+  let branchEditValue = $state("");
+  let branchSaving = $state(false);
+  let branchSaveError = $state<string | null>(null);
   let investorSearch = $state("");
   let branchSearchDebounce: ReturnType<typeof setTimeout>;
   let customerSearchDebounce: ReturnType<typeof setTimeout>;
@@ -173,6 +185,7 @@
     try {
       const q = customerSearch.trim();
       const filter: Record<string, unknown> = {};
+      if (customersWithoutBranch) filter.branch = { _is_null: true };
       if (q) {
         filter._or = [
           { customerByCustomer: { first_name: { _ilike: `%${q}%` } } },
@@ -260,7 +273,7 @@
     return agg?.aggregate?.count ?? 0;
   }
 
-  function setTab(tab: "branches" | "customers" | "investors" | "invoices") {
+  function setTab(tab: "branches" | "customers" | "investors" | "merchants" | "productTypes" | "invoices") {
     activeTab = tab;
     if (tab === "branches") {
       loadBranches();
@@ -385,6 +398,41 @@
 
   function openAddCustomer() {
     isAddCustomerOpen = true;
+  }
+
+  async function loadBranchOptions() {
+    try {
+      const res = await getAdminClient().query<{ branches: { id: string; name: string }[] }>({
+        query: BRANCH_OPTIONS,
+        variables: { companyId },
+        fetchPolicy: "network-only",
+      });
+      branchOptions = res.data?.branches ?? [];
+    } catch {
+      branchOptions = [];
+    }
+  }
+
+  async function startBranchEdit(c: CompanyCustomerRow) {
+    branchSaveError = null;
+    if (branchOptions.length === 0) await loadBranchOptions();
+    branchEditId = c.id;
+    branchEditValue = c.branch ?? branchOptions[0]?.id ?? "";
+  }
+
+  async function saveBranchEdit(c: CompanyCustomerRow) {
+    if (!branchEditValue) return;
+    branchSaving = true;
+    branchSaveError = null;
+    try {
+      await getAdminClient().mutate({ mutation: SET_CUSTOMER_BRANCH, variables: { id: c.id, branch: branchEditValue } });
+      branchEditId = null;
+      await loadCompanyCustomers();
+    } catch (e) {
+      branchSaveError = e instanceof Error ? e.message : "Failed to set the branch.";
+    } finally {
+      branchSaving = false;
+    }
   }
 
   function openDetach(c: CompanyCustomerRow) {
@@ -603,6 +651,30 @@
         </button>
         <button
           type="button"
+          data-tab="merchants"
+          onclick={() => setTab("merchants")}
+          class={`flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
+            activeTab === "merchants"
+              ? "border-[#4D8DEE] text-[#4D8DEE]"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Icon iconName="icon/briefcase" size={16} /> Merchants
+        </button>
+        <button
+          type="button"
+          data-tab="productTypes"
+          onclick={() => setTab("productTypes")}
+          class={`flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
+            activeTab === "productTypes"
+              ? "border-[#4D8DEE] text-[#4D8DEE]"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Icon iconName="icon/tag" size={16} /> Product types
+        </button>
+        <button
+          type="button"
           data-tab="invoices"
           onclick={() => setTab("invoices")}
           class={`flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
@@ -791,6 +863,20 @@
               />
             </div>
             <button
+              type="button"
+              aria-pressed={customersWithoutBranch}
+              onclick={() => {
+                customersWithoutBranch = !customersWithoutBranch;
+                customerPage = 1;
+                loadCompanyCustomers();
+              }}
+              class={`rounded-lg px-3 py-2 text-sm font-bold border ${
+                customersWithoutBranch ? "border-amber-500 bg-amber-50 text-amber-700" : "border-border text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              Without branch
+            </button>
+            <button
               onclick={openAddCustomer}
               class="flex items-center gap-2 bg-[#4D8DEE] text-white rounded-lg px-4 py-2 text-sm font-bold shadow-sm hover:opacity-90"
             >
@@ -838,17 +924,43 @@
                     </td>
                     <td class="px-6 py-4 text-muted-foreground">{person?.phone_number ?? "—"}</td>
                     <td class="px-6 py-4 text-muted-foreground">
-                      {#if cc.branchByBranch}
+                      {#if branchEditId === cc.id}
+                        <div class="flex items-center gap-1">
+                          <select bind:value={branchEditValue} disabled={branchSaving} class="bg-muted border border-border rounded-lg py-1.5 px-2 text-sm">
+                            {#if branchOptions.length === 0}<option value="">No branches yet</option>{/if}
+                            {#each branchOptions as option}
+                              <option value={option.id}>{option.name}</option>
+                            {/each}
+                          </select>
+                          <button title="Save branch" onclick={() => saveBranchEdit(cc)} disabled={branchSaving || !branchEditValue} class="p-1.5 hover:text-emerald-600 disabled:opacity-30">
+                            <Icon iconName="icon/check" size={16} />
+                          </button>
+                          <button title="Cancel" onclick={() => (branchEditId = null)} class="p-1.5 hover:text-foreground">
+                            <Icon iconName="icon/x" size={16} />
+                          </button>
+                        </div>
+                        {#if branchSaveError}<p class="text-xs text-rose-500 mt-1">{branchSaveError}</p>{/if}
+                      {:else if cc.branchByBranch}
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-info/10 text-info">
                           <Icon iconName="icon/store" size={12} />
                           {cc.branchByBranch.name}
                         </span>
                       {:else}
-                        —
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600" title="No merchant can see this customer until it's placed in a branch">
+                          <Icon iconName="icon/alert-triangle" size={12} />
+                          No branch
+                        </span>
                       {/if}
                     </td>
                     <td class="px-6 py-4 text-muted-foreground">{formatDate(cc.created_at)}</td>
-                    <td class="px-6 py-4 text-right">
+                    <td class="px-6 py-4 text-right whitespace-nowrap">
+                      <button
+                        title={cc.branch ? "Move to another branch" : "Place in a branch"}
+                        onclick={() => startBranchEdit(cc)}
+                        class="p-1.5 text-muted-foreground hover:text-blue-500"
+                      >
+                        <Icon iconName="icon/store" size={16} />
+                      </button>
                       <button
                         title="Detach customer"
                         onclick={() => openDetach(cc)}
@@ -913,6 +1025,10 @@
             {/if}
           </div>
         </div>
+      {:else if activeTab === "merchants"}
+        <MerchantsTab {companyId} />
+      {:else if activeTab === "productTypes"}
+        <ProductTypesTab {companyId} />
       {:else if activeTab === "invoices"}
         <div class="p-4 min-h-[300px]">
           <InvoicesTab {companyId} />

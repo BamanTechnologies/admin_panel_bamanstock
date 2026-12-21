@@ -1,0 +1,6 @@
+# Puts a merchant in a branch (connecting them to its company), moves them, or (null) removes them from the company.
+mutation setMerchantBranch($id: uuid!, $branch: uuid) {
+  update_merchant_by_pk(pk_columns: { id: $id }, _set: { branch: $branch }) {
+    id
+  }
+}

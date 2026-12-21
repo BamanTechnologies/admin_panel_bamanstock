@@ -15,7 +15,14 @@ query getUsers(
     last_name
     phone
     email
+    preferred_language
     profile_picture
+    merchant_profiles: merchants(limit: 1) {
+      id
+    }
+    investor_profiles: investors(limit: 1) {
+      id
+    }
     telegram_chat_id
     telegram_user_name
     is_active

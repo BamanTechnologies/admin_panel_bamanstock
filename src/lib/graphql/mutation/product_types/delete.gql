@@ -1,0 +1,6 @@
+# Fails while products or stock still use the type (foreign keys restrict it).
+mutation deleteProductType($id: uuid!) {
+  delete_product_types_by_pk(id: $id) {
+    id
+  }
+}
