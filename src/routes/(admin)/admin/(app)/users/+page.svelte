@@ -6,6 +6,7 @@
   import ResetPassword from "$lib/components/admin/ResetPassword.svelte";
   import ChangePasswordModal from "$lib/components/admin/ChangePasswordModal.svelte";
   import RegisterUser from "$lib/components/admin/RegisterUser.svelte";
+  import EditUserModal from "$lib/components/admin/EditUserModal.svelte";
   import { getAdminClient } from "$graphql/client";
   import LIST_USERS from "$graphql/queries/users/list.gql";
   import BULK_DELETE_USERS from "$graphql/mutation/users/bulk_delete.gql";
@@ -18,6 +19,9 @@
     last_name: string | null;
     phone: string | null;
     email: string | null;
+    preferred_language?: string | null;
+    merchant_profiles?: { id: string }[];
+    investor_profiles?: { id: string }[];
     profile_picture?: string | null;
     is_active: boolean;
     created_at: string;
@@ -54,6 +58,8 @@
   let isResetModalOpen = $state(false);
   let isRegisterOpen = $state(false);
   let isChangePasswordOpen = $state(false);
+  let isEditOpen = $state(false);
+  let editingUser = $state<UserRow | null>(null);
   let changePasswordUser = $state<UserRow | null>(null);
   let confirmActionLoading = $state(false);
   let confirmError = $state<string | null>(null);
@@ -486,7 +492,14 @@
                   </span>
                 {/if}
               </td>
-              <td class="px-6 py-4 text-right">
+              <td class="px-6 py-4 text-right whitespace-nowrap">
+                <button
+                  title="Edit details"
+                  onclick={() => { editingUser = u; isEditOpen = true; }}
+                  class="p-1.5 text-muted-foreground hover:text-blue-500"
+                >
+                  <Icon iconName="icon/edit" size={16} />
+                </button>
                 <button
                   title="Change password"
                   onclick={() => { changePasswordUser = u; isChangePasswordOpen = true; }}
@@ -606,6 +619,7 @@
   onSuccess={() => { changePasswordUser = null; }}
 />
 <RegisterUser bind:isOpen={isRegisterOpen} onSuccess={() => loadData()} />
+<EditUserModal bind:isOpen={isEditOpen} user={editingUser} onSuccess={() => loadData()} />
 
 <style>
   @keyframes loadbar {

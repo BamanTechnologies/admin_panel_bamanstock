@@ -76,6 +76,11 @@
       error = "Please select a customer to add.";
       return;
     }
+    // Merchants only see the customers of their own branch, so every customer is placed in one.
+    if (selectedBranch.length === 0) {
+      error = "Please select the branch this customer belongs to.";
+      return;
+    }
     error = null;
     loading = true;
     try {
@@ -85,7 +90,7 @@
           object: {
             customer: selectedCustomer[0].id,
             company: companyId,
-            branch: selectedBranch.length > 0 ? selectedBranch[0].id : null,
+            branch: selectedBranch[0].id,
           },
         },
       });
@@ -161,7 +166,7 @@
 
         <div class="flex flex-col gap-1.5">
           <span class="text-sm font-medium text-foreground">
-            Branch <span class="text-muted-foreground">(optional)</span>
+            Branch <span class="text-muted-foreground">(only its merchants see the customer)</span>
           </span>
           <CompanyRelationPicker
             query={BRANCHES}

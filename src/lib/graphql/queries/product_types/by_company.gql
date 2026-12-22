@@ -1,0 +1,37 @@
+# A company's product types (each belongs to one of its merchants), and the merchants a new type can be assigned to.
+query getCompanyProductTypes($companyId: uuid!) {
+  product_types(
+    where: { merchant: { branchByBranch: { company: { _eq: $companyId } } } }
+    order_by: [{ name: asc }, { created_at: asc }]
+  ) {
+    id
+    name
+    created_at
+    merchant {
+      id
+      first_name
+      last_name
+      branchByBranch {
+        name
+      }
+    }
+    products_aggregate {
+      aggregate {
+        count
+      }
+    }
+    stocks_aggregate {
+      aggregate {
+        count
+      }
+    }
+  }
+  merchant(where: { branchByBranch: { company: { _eq: $companyId } } }, order_by: { first_name: asc }) {
+    id
+    first_name
+    last_name
+    branchByBranch {
+      name
+    }
+  }
+}

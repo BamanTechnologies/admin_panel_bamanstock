@@ -1,0 +1,6 @@
+# Rename a type, or move it to another merchant of the company.
+mutation updateProductType($id: uuid!, $set: product_types_set_input!) {
+  update_product_types_by_pk(pk_columns: { id: $id }, _set: $set) {
+    id
+  }
+}

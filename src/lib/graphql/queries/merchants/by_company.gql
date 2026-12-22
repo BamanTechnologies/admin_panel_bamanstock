@@ -1,0 +1,24 @@
+# The company's merchants (through their branch), with whether they have a login.
+query getCompanyMerchants($filter: merchant_bool_exp!, $limit: Int!, $offset: Int!) {
+  merchant(where: $filter, limit: $limit, offset: $offset, order_by: [{ first_name: asc }, { id: asc }]) {
+    id
+    first_name
+    last_name
+    phone_number
+    created_at
+    branch
+    branchByBranch {
+      id
+      name
+    }
+    user {
+      id
+      is_active
+    }
+  }
+  total: merchant_aggregate(where: $filter) {
+    aggregate {
+      count
+    }
+  }
+}

@@ -1,0 +1,5 @@
+mutation insertProductType($object: product_types_insert_input!) {
+  insert_product_types_one(object: $object) {
+    id
+  }
+}

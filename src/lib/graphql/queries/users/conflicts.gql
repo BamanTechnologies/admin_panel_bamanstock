@@ -1,0 +1,9 @@
+# Another account already using this phone or email (they must stay unique for sign-in).
+query getUserConflicts($id: uuid!, $phone: String!, $email: String) {
+  phone: account_users(where: { phone: { _eq: $phone }, id: { _neq: $id } }, limit: 1) {
+    id
+  }
+  email: account_users(where: { email: { _eq: $email }, id: { _neq: $id } }, limit: 1) {
+    id
+  }
+}

@@ -1,0 +1,24 @@
+# Merchants that aren't in this company yet (no branch, or a branch of another company).
+query getMerchantCandidates($companyId: uuid!, $search: String!) {
+  merchant(
+    where: {
+      _and: [
+        { _or: [{ branch: { _is_null: true } }, { branchByBranch: { company: { _neq: $companyId } } }] }
+        { _or: [{ first_name: { _ilike: $search } }, { last_name: { _ilike: $search } }, { phone_number: { _ilike: $search } }] }
+      ]
+    }
+    limit: 15
+    order_by: { first_name: asc }
+  ) {
+    id
+    first_name
+    last_name
+    phone_number
+    branchByBranch {
+      name
+      companyByCompany {
+        name
+      }
+    }
+  }
+}

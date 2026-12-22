@@ -1,0 +1,6 @@
+query getCompanyBranchOptions($companyId: uuid!) {
+  branches(where: { company: { _eq: $companyId } }, order_by: { name: asc }) {
+    id
+    name
+  }
+}
