@@ -9,6 +9,7 @@
   import PaymentTrend from "$lib/components/admin/dashboard/PaymentTrend.svelte";
   import PaymentProportions from "$lib/components/admin/dashboard/PaymentProportions.svelte";
   import ExpiringSubscriptions from "$lib/components/admin/dashboard/ExpiringSubscriptions.svelte";
+  import { subscriptionsEnabled } from "$lib/licenseMode";
 
   type Aggregate = { aggregate: { count: number; sum?: { total: number | null } } };
 
@@ -25,11 +26,13 @@
   const sum = (s: DashboardStats, key: keyof DashboardStats) => s[key]?.aggregate?.sum?.total ?? 0;
   const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 
-  const statDefs: {
+  // Sold deployments have no billing, so only the non-billing cards are shown.
+  const allStatDefs: {
     label: string;
     icon: string;
     color: string;
     bg: string;
+    billing?: boolean;
     value: (s: DashboardStats) => string;
     hint: (s: DashboardStats) => string;
   }[] = [
@@ -43,6 +46,7 @@
     },
     {
       label: "Total Revenue",
+      billing: true,
       icon: "icon/dollar-sign",
       color: "text-emerald-600 dark:text-emerald-400",
       bg: "bg-green-100 dark:bg-green-900/40",
@@ -51,6 +55,7 @@
     },
     {
       label: "Pending Payments",
+      billing: true,
       icon: "icon/clock",
       color: "text-amber-600 dark:text-amber-400",
       bg: "bg-amber-100 dark:bg-amber-900/40",
@@ -59,6 +64,7 @@
     },
     {
       label: "Active Companies",
+      billing: true,
       icon: "icon/check-circle",
       color: "text-purple-600 dark:text-purple-400",
       bg: "bg-purple-100 dark:bg-purple-900/40",
@@ -67,6 +73,7 @@
         `With an active subscription · ${formatNumber(count(s, "total_companies") - count(s, "active_companies"))} without`,
     },
   ];
+  const statDefs = allStatDefs.filter((stat) => subscriptionsEnabled || !stat.billing);
 
   let statsLoading = $state(true);
   let statsError = $state<string | null>(null);
@@ -136,14 +143,18 @@
     {/each}
   </div>
 
-  <div class="grid grid-cols-1 2xl:grid-cols-2 gap-4">
+  {#if subscriptionsEnabled}
+    <div class="grid grid-cols-1 2xl:grid-cols-2 gap-4">
+      <CompanyRegistrationTrend />
+      <PaymentTrend />
+    </div>
+
+    <PaymentProportions />
+
+    <ExpiringSubscriptions />
+  {:else}
     <CompanyRegistrationTrend />
-    <PaymentTrend />
-  </div>
-
-  <PaymentProportions />
-
-  <ExpiringSubscriptions />
+  {/if}
 </div>
 
 <style>
