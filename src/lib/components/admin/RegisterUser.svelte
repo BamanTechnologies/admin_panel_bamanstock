@@ -4,11 +4,7 @@
   import SearchSelect from "$lib/components/admin/search-select/SearchSelect.svelte";
   import RoleMultiSelect from "$lib/components/admin/role-select/RoleMultiSelect.svelte";
   import { getAdminClient } from "$graphql/client";
-  import {
-    PUBLIC_ADMIN_APP_URL,
-    PUBLIC_INVESTOR_APP_URL,
-    PUBLIC_MERCHANT_APP_URL,
-  } from "$env/static/public";
+  import { env } from "$env/dynamic/public";
   import INVESTOR_SEARCH from "$graphql/queries/investors/searchSelect.gql";
   import MERCHANT_SEARCH from "$graphql/queries/merchants/searchSelect.gql";
   import BRANCH_SEARCH from "$graphql/queries/branches/searchSelect.gql";
@@ -18,9 +14,9 @@
   type AccountType = "admin" | "investor" | "merchant";
 
   const APP_REDIRECT: Record<AccountType, string> = {
-    admin: PUBLIC_ADMIN_APP_URL,
-    investor: PUBLIC_INVESTOR_APP_URL,
-    merchant: PUBLIC_MERCHANT_APP_URL,
+    admin: env.PUBLIC_ADMIN_APP_URL ?? "",
+    investor: env.PUBLIC_INVESTOR_APP_URL ?? "",
+    merchant: env.PUBLIC_MERCHANT_APP_URL ?? "",
   };
   const TYPE_ROLES: Record<AccountType, string[]> = {
     admin: ["super:admin"],

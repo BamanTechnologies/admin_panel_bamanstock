@@ -7,6 +7,7 @@
   import AddCompanyCustomerModal from "$lib/components/admin/companies/AddCompanyCustomerModal.svelte";
   import AddCompanyInvestorModal from "$lib/components/admin/companies/AddCompanyInvestorModal.svelte";
   import InvoicesTab from "$lib/components/admin/billing/InvoicesTab.svelte";
+  import { subscriptionsEnabled } from "$lib/licenseMode";
   import ProductTypesTab from "$lib/components/admin/companies/ProductTypesTab.svelte";
   import MerchantsTab from "$lib/components/admin/companies/MerchantsTab.svelte";
   import { getAdminClient } from "$graphql/client";
@@ -577,7 +578,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 divide-y divide-border lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+      <div class="grid grid-cols-1 divide-y divide-border lg:divide-x lg:divide-y-0 {subscriptionsEnabled ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}">
         <div class="p-6 text-center">
           <div class="text-3xl font-bold text-foreground">{count(company.branches_aggregate)}</div>
           <div class="text-sm text-muted-foreground mt-1 flex items-center justify-center gap-1.5">
@@ -596,6 +597,7 @@
             <Icon iconName="icon/users" size={14} /> Customers
           </div>
         </div>
+        {#if subscriptionsEnabled}
         <div class="p-6 text-center">
           <div class="text-3xl font-bold text-foreground">
             {formatMoney(subscriptionPaid?.aggregate?.sum?.total ?? 0)}
@@ -608,6 +610,7 @@
             {count(subscriptionPaid ?? undefined) === 1 ? "verified payment" : "verified payments"}
           </div>
         </div>
+        {/if}
       </div>
     </div>
 
@@ -673,6 +676,7 @@
         >
           <Icon iconName="icon/tag" size={16} /> Product types
         </button>
+        {#if subscriptionsEnabled}
         <button
           type="button"
           data-tab="invoices"
@@ -685,6 +689,7 @@
         >
           <Icon iconName="icon/file-text" size={16} /> Invoices
         </button>
+        {/if}
       </div>
 
       {#if activeTab === "branches"}

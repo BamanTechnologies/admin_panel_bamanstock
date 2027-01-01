@@ -20,6 +20,7 @@
   import { themeStore } from "$lib/stores/theme.svelte.js";
   import { authStore } from "$lib/stores/auth.svelte.js";
   import { useAdminProfile } from "$lib/stores/profile.svelte.js";
+  import { subscriptionsEnabled } from "$lib/licenseMode";
 
   let { children } = $props();
 
@@ -47,7 +48,7 @@
     { title: "Customers",    icon: "icon/users",        href: "/admin/customers" },
     { title: "Billing",      icon: "icon/credit-card",  href: "/admin/billing" },
     { title: "Setting",      icon: "icon/settings",     href: "/admin/setting" },
-  ];
+  ].filter((item) => subscriptionsEnabled || item.href !== "/admin/billing");
 </script>
 
 <SidebarProvider>

@@ -5,11 +5,12 @@ import { onError } from '@apollo/client/link/error';
 import { CombinedGraphQLErrors, ServerError } from '@apollo/client/errors';
 import { browser } from '$app/environment';
 import { goto } from '$app/navigation';
-import { PUBLIC_HASURA_URL } from '$env/static/public';
+import { env } from '$env/dynamic/public';
 import { ADMIN_ROLE, authStore } from '$lib/stores/auth.svelte.js';
 import { LOGIN_PATH } from '$lib/auth/guards.js';
 
-const HASURA_URL = browser ? PUBLIC_HASURA_URL || 'http://localhost:8080/v1/graphql' : '';
+// Read at runtime so one image can point at any deployment's Hasura.
+const HASURA_URL = browser ? env.PUBLIC_HASURA_URL || 'http://localhost:8080/v1/graphql' : '';
 
 function errorLink() {
   return onError(({ error }) => {
